@@ -146,7 +146,7 @@ function packOne(items,W,L,K,rotate){
  for(const p of items){
   let best=null,score=Infinity;
   for(let i=0;i<free.length;i++){let f=free[i];for(let r=0;r<(rotate&&p.w!==p.h?2:1);r++){let w=r?p.h:p.w,h=r?p.w:p.h;if(w<=f.w&&h<=f.h){let s=Math.min(f.w-w,f.h-h)*100000+Math.max(f.w-w,f.h-h);if(s<score){score=s;best={i,x:f.x,y:f.y,w,h,rot:r}}}}}
-  if(!best)break;
+  if(!best)continue;
   let f=free.splice(best.i,1)[0],w=best.w,h=best.h;placed.push({...best,id:p.id,orig:p});
   let right={x:f.x+w+K,y:f.y,w:f.w-w-K,h:h},bottom={x:f.x,y:f.y+h+K,w:f.w,h:f.h-h-K};
   if(right.w>0&&right.h>0)free.push(right);if(bottom.w>0&&bottom.h>0)free.push(bottom);
