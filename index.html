@@ -40,6 +40,15 @@ footer{text-align:center;color:#8f8778;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
+ <div id="lockScreen" style="position:fixed;inset:0;background:#090909;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl">
+  <div style="background:#151515;border:1px solid #d6ad45;border-radius:16px;padding:30px;width:100%;max-width:380px;text-align:center">
+    <h2 style="color:#d6ad45">LIMAR</h2>
+    <p style="color:white">أدخل كلمة المرور لتشغيل البرنامج</p>
+    <input id="passInput" type="password" placeholder="كلمة المرور" style="width:100%;padding:14px;box-sizing:border-box;margin:15px 0;border-radius:8px">
+    <button onclick="unlockLIMAR()" style="background:#d6ad45;color:#000;padding:12px 25px;border:0;border-radius:8px;width:100%">دخول</button>
+    <p id="passError" style="color:#ff5555"></p>
+  </div>
+</div>
 <header>
  <div class="logo">LIMAR</div>
  <h1>مجموعة LIMAR للإكساء الداخلي</h1>
@@ -220,5 +229,18 @@ function renderProjects(){let arr=JSON.parse(localStorage.getItem('limar_project
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 renderProjects();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1').catch(()=>{}));
+ function unlockLIMAR(){
+  const p=document.getElementById('passInput').value;
+  if(p==='Milad1987'){
+    localStorage.setItem('limar_unlocked','yes');
+    document.getElementById('lockScreen').style.display='none';
+  }else{
+    document.getElementById('passError').textContent='كلمة المرور غير صحيحة';
+  }
+}
+
+if(localStorage.getItem('limar_unlocked')==='yes'){
+  document.getElementById('lockScreen').style.display='none';
+}
 </script>
 </body></html>
