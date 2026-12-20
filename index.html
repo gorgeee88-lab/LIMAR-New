@@ -29,7 +29,7 @@ button.secondary{background:#292929;color:#eee;border:1px solid #514936}
 button.danger{background:#52251f;color:#fff}
 .row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1}
 .small{font-size:12px;color:var(--muted)}.result{background:#0b0b0b;border:1px dashed #716039;border-radius:10px;padding:11px;margin-top:12px;overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:9px;min-width:400px}td,th{border-bottom:1px solid #383329;padding:8px;text-align:center}th{color:var(--gold)}
+.board-svg{width:100%;height:auto;display:block;background:#101010;border:1px solid #6b5931;border-radius:10px;margin:8px 0 14px}.board-svg text{font-family:Tahoma,Arial,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:middle}.board-svg .piece{fill:#4a3920;stroke:#e5b84f;stroke-width:3}.board-svg .board-outline{fill:#151515;stroke:#d7ad45;stroke-width:5}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:9px;min-width:400px}td,th{border-bottom:1px solid #383329;padding:8px;text-align:center}th{color:var(--gold)}
 .item{background:#202020;border:1px solid #39342a;border-radius:10px;padding:10px;margin:8px 0}
 .itemgrid{display:grid;grid-template-columns:1fr 1fr 75px auto;gap:7px;align-items:end}
 @media(max-width:520px){.itemgrid{grid-template-columns:1fr 1fr}.itemgrid button{grid-column:span 2}}
@@ -75,10 +75,12 @@ footer{text-align:center;color:#8f8778;font-size:12px;padding:20px}
  <div class="card">
   <h2>حساب قص قضبان الألمنيوم</h2>
   <div class="grid">
-   <div><label>طول القضيب الخام (سم)</label><input id="rodLength" type="number" step=".1" value="600"></div>
+   <div><label>طول قضيب الجنب والراسية (سم)</label><input id="rodLength" type="number" step=".1" value="600"></div>
+   <div><label>طول قضيب السكة (سم)</label><input id="railLength" type="number" step=".1" placeholder="أدخل طول قضيب السكة"></div>
    <div><label>الهدر في بداية القضيب ونهايته (سم لكل طرف)</label><input id="endWaste" type="number" step=".1" value="1"></div>
+   <div><label>الهدر بين القطع (سم) — اختياري</label><input id="betweenWaste" type="number" step=".1" placeholder="اتركه فارغاً إذا لا يوجد هدر"></div>
   </div>
-  <p class="small">أدخل الأطوال والكميات لكل نوع. الجنب والراسية في جدول مشترك، وباقي الأنواع مستقلة. لا يوجد هدر بين القطع.</p>
+  <p class="small">أدخل الأطوال والكميات لكل نوع. الجنب والراسية في جدول مشترك، والسكة مستقلة بطول قضيب خاص بها. قيمة الهدر بين القطع اختيارية وتُحسب بين كل قطعتين متتاليتين فقط.</p>
   <div id="alumInputs"></div>
   <button class="action" onclick="calculateAlum()">احسب القضبان</button>
   <div id="alumResult" class="result">أدخل الأطوال والكميات ثم احسب.</div>
@@ -165,7 +167,7 @@ function calculateMdf(){
  for(const order of orders){let remaining=[...order],sheets=[];while(remaining.length){let pl=packOne(remaining,W,L,K,rot);if(!pl.length)break;let ids=new Set(pl.map(x=>x.id));sheets.push(pl);remaining=remaining.filter(x=>!ids.has(x.id));}if(remaining.length)continue;let score=sheets.length*1e12+sheets.reduce((s,p)=>s+p.reduce((a,x)=>a+x.w*x.h,0),0)*-1;if(best===null||score<best.score)best={sheets,score}}
  if(!best){$('mdfResult').textContent='تعذر توزيع جميع القطع بهذا التخطيط. جرّب مراجعة المقاسات أو السماح بالتدوير إذا كان اتجاه العروق يسمح.';return}
  let html=`<b>عدد الألواح المطلوبة: ${best.sheets.length}</b>`;
- best.sheets.forEach((s,i)=>{html+=`<h3>اللوح رقم ${i+1} — ${s.length} قطعة</h3><table><tr><th>القطعة</th><th>الموقع من الزاوية (سم)</th><th>الأبعاد بعد التوجيه (سم)</th></tr>`;s.forEach(p=>html+=`<tr><td>${p.orig.label}</td><td>${(p.x/10).toFixed(1)}, ${(p.y/10).toFixed(1)}</td><td>${(p.w/10).toFixed(1)} × ${(p.h/10).toFixed(1)}</td></tr>`);html+='</table>'});
+ best.sheets.forEach((s,i)=>{html+=`<h3>اللوح رقم ${i+1} — ${s.length} قطعة</h3><svg class="board-svg" viewBox="0 0 ${W} ${L}" role="img" aria-label="مخطط توزيع قطع اللوح ${i+1}"><rect class="board-outline" x="0" y="0" width="${W}" height="${L}"/>`;s.forEach((p,j)=>{let fs=Math.max(22,Math.min(70,Math.min(p.w,p.h)/5));html+=`<rect class="piece" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"/><text x="${p.x+p.w/2}" y="${p.y+p.h/2}" font-size="${fs}">${p.orig.label}</text>`});html+=`</svg><table><tr><th>القطعة</th><th>الموقع من الزاوية (سم)</th><th>الأبعاد بعد التوجيه (سم)</th></tr>`;s.forEach(p=>html+=`<tr><td>${p.orig.label}</td><td>${(p.x/10).toFixed(1)}, ${(p.y/10).toFixed(1)}</td><td>${(p.w/10).toFixed(1)} × ${(p.h/10).toFixed(1)}</td></tr>`);html+='</table>'});
  let used=items.reduce((s,p)=>s+p.w*p.h,0),total=best.sheets.length*W*L,waste=(100*(total-used)/total);
  html+=`<p>نسبة المساحة غير المستخدمة تقديرياً: ${waste.toFixed(2)}% (لا تشمل كل تفاصيل مسار القص).</p>`;
  $('mdfResult').innerHTML=html;
@@ -175,13 +177,31 @@ function buildAlum(){let box=$('alumInputs');alumTypes.forEach(([title,key])=>{l
 function addAlumRow(box){let d=document.createElement('div');d.className='row';d.style.margin='7px 0';d.innerHTML='<div><label>الطول (سم)</label><input class="len" type="number" step=".1" placeholder="الطول"></div><div><label>الكمية</label><input class="qty" type="number" min="1" step="1" value="1"></div><button class="action danger" type="button">حذف</button>';d.querySelector('button').onclick=()=>d.remove();box.appendChild(d)}
 buildAlum();
 function calculateAlum(){
- let rod=num('rodLength'),edge=num('endWaste');if(rod<=0||edge<0||edge*2>=rod){alert('تحقق من طول القضيب وهدر الطرفين');return}
+ let rod=num('rodLength'),rail=num('railLength'),edge=num('endWaste');
+ let between=$('betweenWaste').value.trim()===''?0:Number($('betweenWaste').value);
+ if(rod<=0||edge<0||between<0||edge*2>=rod){alert('تحقق من طول قضيب الجنب والراسية والهدر');return}
  let groups={};
  document.querySelectorAll('.alumRows').forEach(box=>{let k=box.dataset.kind;groups[k]=[];box.querySelectorAll('.row').forEach(r=>{let len=Number(r.querySelector('.len').value),q=Math.floor(Number(r.querySelector('.qty').value));if(len>0&&q>0)for(let i=0;i<q;i++)groups[k].push(len)})});
  let html='';
- function plan(arr){arr.sort((a,b)=>b-a);let rods=[];for(let len of arr){let best=-1,min=Infinity;rods.forEach((r,i)=>{let remain=rod-2*edge-r.used;if(len<=remain&&remain-len<min){best=i;min=remain-len}});if(best<0)rods.push({cuts:[len],used:len});else{rods[best].cuts.push(len);rods[best].used+=len}}return rods}
- for(let k of ['جنب','راسية','سكة']){let arr=groups[k]||[];if(k==='جنب')arr=[...arr,...(groups['راسية']||[])];if(k==='راسية')continue;if(!arr.length)continue;let rods=plan(arr);html+=`<h3>${k==='جنب'?'الجنب والراسية معاً':'السكة'}</h3>`;rods.forEach((r,i)=>{html+=`<p>القضيب ${i+1}: ${r.cuts.length} قطع — ${r.cuts.join(' + ')} سم — الباقي ${(rod-2*edge-r.used).toFixed(1)} سم</p>`})}
- for(let k of ['مسكة','كعب','منخل']){let arr=groups[k]||[];if(!arr.length)continue;let rods=plan(arr);html+=`<h3>${k}</h3>`;rods.forEach((r,i)=>html+=`<p>القضيب ${i+1}: ${r.cuts.length} قطع — ${r.cuts.join(' + ')} سم — الباقي ${(rod-r.used).toFixed(1)} سم</p>`)}
+ function plan(arr,bar,endLoss,gap){
+  arr.sort((a,b)=>b-a);let rods=[];
+  for(let len of arr){let best=-1,min=Infinity;rods.forEach((r,i)=>{let gapCost=r.cuts.length?gap:0;let remain=bar-2*endLoss-r.used-gapCost;if(len<=remain&&remain-len<min){best=i;min=remain-len}});
+   if(best<0)rods.push({cuts:[len],used:len});else{let r=rods[best];r.used+=len+(r.cuts.length?gap:0);r.cuts.push(len)}
+  }
+  return rods;
+ }
+ function showGroup(title,arr,bar,ends,gap){
+  if(!arr.length)return;
+  if(!(bar>0)){html+=`<p>يرجى إدخال طول قضيب ${title}.</p>`;return}
+  let rods=plan(arr,bar,ends,gap);
+  html+=`<h3>${title}</h3><table><tr><th>القضيب</th><th>القطع وأطوالها (سم)</th><th>عدد الفواصل</th><th>الهدر بين القطع</th><th>هدر الطرفين</th><th>الباقي (سم)</th></tr>`;
+  rods.forEach((r,i)=>{let gaps=Math.max(0,r.cuts.length-1),gapTotal=gaps*gap,endsTotal=2*ends,remain=bar-r.cuts.reduce((a,x)=>a+x,0)-gapTotal-endsTotal;html+=`<tr><td>${i+1}</td><td>${r.cuts.join(' + ')}</td><td>${gaps}</td><td>${gapTotal.toFixed(1)}</td><td>${endsTotal.toFixed(1)}</td><td>${remain.toFixed(1)}</td></tr>`});
+  html+='</table>';
+ }
+ let combined=[...(groups['جنب']||[]),...(groups['راسية']||[])];
+ showGroup('الجنب والراسية — حساب مشترك',combined,rod,edge,between);
+ showGroup('السكة — قضيب مستقل',groups['سكة']||[],rail,edge,between);
+ for(let k of ['مسكة','كعب','منخل'])showGroup(k,groups[k]||[],rod,0,0);
  $('alumResult').innerHTML=html||'أدخل المقاسات والكميات أولاً.';
 }
 function calculateSheets(){let f=num('front'),b=num('back'),r=num('right'),l=num('left'),sw=num('sheetW'),sl=num('sheetL'),w=num('sheetWaste');if([f,b,r,l].some(x=>x<=0)){alert('أدخل قياسات الجهات الأربع');return}let area=((f+b)/2)*((r+l)/2)/10000;let board=sw>0&&sl>0?sw*sl/10000:0;let count=board?Math.ceil(area/(board*(1-w/100))):'أدخل أبعاد اللوح لمعرفة العدد';$('sheetResult').innerHTML=`المساحة التقديرية: <b>${area.toFixed(2)} م²</b><br>عدد الألواح التقديري: <b>${count}</b>`}
