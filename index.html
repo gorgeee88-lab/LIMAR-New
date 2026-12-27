@@ -139,8 +139,16 @@ footer{text-align:center;color:#8f8778;font-size:12px;padding:20px}
    <div id="wallLinesList" class="small"></div>
   </div>
   <div class="item">
+   <h3>قياسات اللوح الخام</h3>
+   <p class="small">أدخل أبعاد اللوح الذي ستستخدمه في تنفيذ هذا الحائط، بالسنتيمتر.</p>
+   <div class="grid">
+    <div><label>عرض اللوح الخام (سم)</label><input id="wallBoardW" type="number" step=".1" min=".1" value="120" placeholder="مثال: 120"></div>
+    <div><label>طول اللوح الخام (سم)</label><input id="wallBoardL" type="number" step=".1" min=".1" value="240" placeholder="مثال: 240"></div>
+   </div>
+  </div>
+  <div class="item">
    <h3>حساب المساحة وعدد الألواح</h3>
-   <p class="small">أدخل أولاً قياس كل ضلع وأغلق الشكل. سيحافظ التطبيق قدر الإمكان على الزوايا واتجاهات الرسم، ثم يراجع توافق الأطوال.</p>
+   <p class="small">أدخل قياس كل ضلع، وأبعاد اللوح الخام أعلاه، ثم أغلق الشكل واحسب. سيحافظ التطبيق قدر الإمكان على الزوايا واتجاهات الرسم، ثم يراجع توافق الأطوال.</p>
    <button class="action" type="button" onclick="calculateWallPolygon()">احسب المساحة وعدد الألواح</button>
    <div id="wallPolygonResult" class="result">بانتظار رسم حدود الحائط وإدخال القياسات.</div>
   </div>
@@ -387,10 +395,10 @@ function solveMeasuredPolygon(){
 }
 function calculateWallPolygon(){
  let r=solveMeasuredPolygon();if(r.error){$('wallPolygonResult').textContent=r.error;return}
- let bw=num('sheetW'),bl=num('sheetL'),boards=(bw>0&&bl>0)?Math.ceil(r.area/(bw*bl)):null;
+ let bw=num('wallBoardW'),bl=num('wallBoardL'),boards=(bw>0&&bl>0)?Math.ceil(r.area/(bw*bl)):null;
  let html=`<b>المساحة التقريبية: ${(r.area/10000).toFixed(3)} م²</b><p>مجموع أطوال الأضلاع: ${r.measured.toFixed(1)} سم<br>أكبر فرق متبقٍ بين طول الضلع المدخل والطول الناتج: ${r.residual.toFixed(2)} سم</p>`;
  if(boards!==null)html+=`<p><b>الحد الأدنى النظري للألواح حسب المساحة: ${boards} لوح</b><br><span class="small">هذا تقدير مساحة فقط، وليس مخطط قص نهائياً. شكل الحائط واتجاه القطع والبقايا قد يرفع العدد الفعلي.</span></p>`;
- else html+=`<p>أدخل عرض وطول اللوح الخام في قسم الجبس والبلاستيك لعرض الحد الأدنى النظري لعدد الألواح.</p>`;
+ else html+=`<p>أدخل عرض وطول اللوح الخام في الخانتين المخصصتين أعلاه لعرض الحد الأدنى النظري لعدد الألواح.</p>`;
  if(r.residual>1)html+=`<p style="color:#ffb36b">تنبيه: القياسات لا تتوافق تماماً مع شكل مغلق وفق الزوايا المرسومة. راجع الأطوال أو الزوايا قبل اعتماد المساحة.</p>`;
  html+=`<p class="small">تم الحفاظ على اتجاهات وزوايا الرسم قدر الإمكان؛ النتيجة تقريبية وتتأثر بمنظور الصورة ودقة الرسم.</p>`;
  $('wallPolygonResult').innerHTML=html;
