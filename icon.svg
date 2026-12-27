@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="90" fill="#090909"/><circle cx="256" cy="256" r="190" fill="none" stroke="#d7ad45" stroke-width="14"/><text x="256" y="280" text-anchor="middle" font-family="Arial,sans-serif" font-size="82" font-weight="bold" fill="#d7ad45">LIMAR</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#090909"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#d7ad45" stroke-width="12"/>
+  <text x="256" y="278" text-anchor="middle" font-family="Arial, sans-serif" font-size="65" font-weight="bold" letter-spacing="1" fill="#d7ad45">WADINA</text>
+</svg>
