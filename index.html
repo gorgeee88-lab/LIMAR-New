@@ -41,7 +41,7 @@ footer{text-align:center;color:#8f8778;font-size:12px;padding:20px}
 .measure-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
 .measure-grid .side{background:#202020;border:1px solid #39342a;border-radius:9px;padding:8px}
 @media(max-width:520px){.measure-grid{grid-template-columns:1fr 1fr}}
-.plan-card{border:1px solid #514329;border-radius:10px;padding:10px;margin:10px 0;background:#141414}
+.plan-card{border:1px solid #514329;border-radius:10px;padding:10px;margin:10px 0;background:#141414}\n.wall-line{padding:6px;border-bottom:1px solid #39342a}.wall-line.selected{color:#ffca55;font-weight:bold}
 </style>
 </head>
 <body>
@@ -119,19 +119,33 @@ footer{text-align:center;color:#8f8778;font-size:12px;padding:20px}
 </section>
 <section id="measure">
  <div class="card">
-  <h2>تصوير الحائط وإضافة قياسات الجهات</h2>
-  <label>التقط صورة أو اختر صورة من الهاتف</label><input id="photo" type="file" accept="image/*" capture="environment">
-  <div class="measure-grid">
-   <div class="side"><label>الجهة العلوية (سم)</label><input id="mTop" type="number" step=".1" placeholder="الطول العلوي"></div>
-   <div class="side"><label>الجهة السفلية (سم)</label><input id="mBottom" type="number" step=".1" placeholder="الطول السفلي"></div>
-   <div class="side"><label>الجهة اليمنى (سم)</label><input id="mRight" type="number" step=".1" placeholder="الطول الأيمن"></div>
-   <div class="side"><label>الجهة اليسرى (سم)</label><input id="mLeft" type="number" step=".1" placeholder="الطول الأيسر"></div>
-  </div>
-  <p class="small">أدخل القياس الحقيقي لكل جهة بالمتر اليدوي. ستظهر القيم على الصورة بجانب الجهة المقابلة. هذه كتابة قياسات وليست معايرة تلقائية للصورة.</p>
+  <h2>تصوير الحائط ورسم حدوده وقياس أضلاعه</h2>
+  <label>التقط صورة الحائط أو اختر صورة من الهاتف</label>
+  <input id="photo" type="file" accept="image/*" capture="environment">
+  <p class="small">ارسم كل ضلع بإصبعك. يبدأ الضلع التالي تلقائياً من نهاية الضلع السابق، وبذلك تتصل الخطوط عند الزوايا.</p>
   <canvas id="photoCanvas" width="900" height="600"></canvas>
-  <button class="action secondary" onclick="clearSideMeasures()">مسح قياسات الجهات</button>
-  <button class="action" onclick="saveMeasure()">حفظ الصورة المشروحة</button>
-  <p class="small">منظور التصوير قد يغيّر شكل الأبعاد الظاهرة؛ الأرقام التي تدخلها يدوياً هي المرجع، وليس حجم السهم أو الصورة.</p>
+  <div class="row">
+   <button class="action secondary" type="button" onclick="undoWallLine()">تراجع عن آخر خط</button>
+   <button class="action secondary" type="button" onclick="closeWallShape()">إغلاق حدود الحائط</button>
+   <button class="action danger" type="button" onclick="clearWallDrawing()">مسح الرسم</button>
+  </div>
+  <div class="item">
+   <h3>قياس الخط المحدد</h3>
+   <p id="selectedLineInfo" class="small">ارسم خطاً أولاً، ثم اضغط «إضافة قياس».</p>
+   <div class="row">
+    <input id="lineLength" type="number" step=".1" min=".1" placeholder="طول الخط بالسنتيمتر">
+    <button class="action" type="button" onclick="saveWallLineMeasure()">إضافة قياس</button>
+   </div>
+   <div id="wallLinesList" class="small"></div>
+  </div>
+  <div class="item">
+   <h3>حساب المساحة وعدد الألواح</h3>
+   <p class="small">أدخل أولاً قياس كل ضلع وأغلق الشكل. سيحافظ التطبيق قدر الإمكان على الزوايا واتجاهات الرسم، ثم يراجع توافق الأطوال.</p>
+   <button class="action" type="button" onclick="calculateWallPolygon()">احسب المساحة وعدد الألواح</button>
+   <div id="wallPolygonResult" class="result">بانتظار رسم حدود الحائط وإدخال القياسات.</div>
+  </div>
+  <button class="action secondary" type="button" onclick="saveMeasure()">حفظ صورة الرسم والقياسات</button>
+  <p class="small">تنبيه: إعادة بناء الشكل من الرسم والأطوال تقريبية وليست مسحاً هندسياً. إذا كانت الأطوال المدخلة لا تتوافق مع شكل مغلق، سيظهر فرق الإغلاق. عدد الألواح المعروض تقدير نظري حسب المساحة، وقد يحتاج التنفيذ الفعلي ألواحاً إضافية بسبب شكل القص واتجاه الشرائح والبقايا.</p>
  </div>
 </section>
 <section id="projects">
@@ -251,27 +265,146 @@ function calculateSheets(){
  $('sheetResult').innerHTML=html;
 }
 let photoImg=null,ctx=$('photoCanvas').getContext('2d');
-const sideIds=[['mTop','العلوي'],['mBottom','السفلي'],['mRight','الأيمن'],['mLeft','الأيسر']];
-sideIds.forEach(([id])=>$(id).addEventListener('input',drawPhoto));
-$('photo').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f);photoImg=new Image();photoImg.onload=()=>{let c=$('photoCanvas'),scale=Math.min(1200/photoImg.width,900/photoImg.height,1);c.width=Math.round(photoImg.width*scale);c.height=Math.round(photoImg.height*scale);drawPhoto();URL.revokeObjectURL(u)};photoImg.src=u});
-function drawPhoto(){
- let c=$('photoCanvas');ctx.clearRect(0,0,c.width,c.height);if(photoImg)ctx.drawImage(photoImg,0,0,c.width,c.height);else{ctx.fillStyle='#aaa';ctx.font='24px Tahoma';ctx.textAlign='center';ctx.fillText('اختر صورة الحائط لإظهار القياسات عليها',c.width/2,c.height/2);return}
- const vals=sideIds.map(([id,label])=>({label,val:$(id).value}));
- ctx.save();ctx.fillStyle='#ffca55';ctx.strokeStyle='#ffca55';ctx.lineWidth=Math.max(3,c.width/250);ctx.font=`bold ${Math.max(18,c.width/35)}px Tahoma`;ctx.textAlign='center';
- const midX=c.width/2,midY=c.height/2,pad=Math.max(24,c.width/30);
- ctx.fillText(vals[0].val?`العلوي: ${vals[0].val} سم`:'العلوي: —',midX,pad);
- ctx.fillText(vals[1].val?`السفلي: ${vals[1].val} سم`:'السفلي: —',midX,c.height-pad/2);
- ctx.save();ctx.translate(pad,c.height/2);ctx.rotate(-Math.PI/2);ctx.fillText(vals[3].val?`الأيسر: ${vals[3].val} سم`:'الأيسر: —',0,0);ctx.restore();
- ctx.save();ctx.translate(c.width-pad,c.height/2);ctx.rotate(Math.PI/2);ctx.fillText(vals[2].val?`الأيمن: ${vals[2].val} سم`:'الأيمن: —',0,0);ctx.restore();
+let wallVertices=[],wallEdges=[],wallClosed=false,wallDrawing=false,wallStart=null,wallCurrent=null,selectedWallEdge=-1;
+function canvasPoint(e){
+ const c=$('photoCanvas'),r=c.getBoundingClientRect();
+ return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+$('photo').addEventListener('change',e=>{
+ let f=e.target.files[0];if(!f)return;
+ let u=URL.createObjectURL(f);photoImg=new Image();
+ photoImg.onload=()=>{
+  let c=$('photoCanvas'),scale=Math.min(1200/photoImg.width,900/photoImg.height,1);
+  c.width=Math.round(photoImg.width*scale);c.height=Math.round(photoImg.height*scale);
+  drawWallCanvas();URL.revokeObjectURL(u);
+ };photoImg.src=u;
+});
+$('photoCanvas').addEventListener('pointerdown',e=>{
+ if(wallClosed){alert('الشكل مغلق. امسح الرسم إذا أردت البدء من جديد.');return}
+ if(!photoImg){alert('اختر صورة الحائط أولاً');return}
+ e.preventDefault();$('photoCanvas').setPointerCapture(e.pointerId);
+ wallDrawing=true;wallCurrent=canvasPoint(e);
+ wallStart=wallVertices.length?{...wallVertices[wallVertices.length-1]}:{...wallCurrent};
+});
+$('photoCanvas').addEventListener('pointermove',e=>{
+ if(!wallDrawing)return;e.preventDefault();wallCurrent=canvasPoint(e);drawWallCanvas();
+});
+function finishWallStroke(e){
+ if(!wallDrawing)return;
+ wallDrawing=false;let end=canvasPoint(e);
+ if(distance(wallStart,end)<8){wallCurrent=null;drawWallCanvas();return}
+ if(!wallVertices.length)wallVertices.push({...wallStart});
+ wallVertices.push({...end});
+ wallEdges.push({a:wallVertices.length-2,b:wallVertices.length-1,length:null});
+ selectedWallEdge=wallEdges.length-1;wallCurrent=null;
+ drawWallCanvas();renderWallLines();
+}
+$('photoCanvas').addEventListener('pointerup',finishWallStroke);
+$('photoCanvas').addEventListener('pointercancel',finishWallStroke);
+function drawWallCanvas(){
+ let c=$('photoCanvas');ctx.clearRect(0,0,c.width,c.height);
+ if(photoImg)ctx.drawImage(photoImg,0,0,c.width,c.height);
+ else{ctx.fillStyle='#aaa';ctx.font='24px Tahoma';ctx.textAlign='center';ctx.fillText('اختر صورة الحائط أولاً',c.width/2,c.height/2);return}
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ wallEdges.forEach((edge,i)=>{
+  let a=wallVertices[edge.a],b=wallVertices[edge.b];
+  ctx.strokeStyle=i===selectedWallEdge?'#ff8b32':'#ffca55';ctx.lineWidth=Math.max(4,c.width/220);
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  let mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  ctx.fillStyle='#111';ctx.fillRect(mx-42,my-15,84,29);
+  ctx.fillStyle='#fff';ctx.font=`bold ${Math.max(14,c.width/55)}px Tahoma`;ctx.textAlign='center';
+  ctx.fillText(edge.length?`${edge.length} سم`:`ضلع ${i+1}`,mx,my+5);
+ });
+ wallVertices.forEach((p,i)=>{
+  ctx.beginPath();ctx.fillStyle='#fff';ctx.arc(p.x,p.y,Math.max(5,c.width/180),0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';ctx.font=`bold ${Math.max(12,c.width/65)}px Tahoma`;ctx.fillText(String(i+1),p.x,p.y+4);
+ });
+ if(wallDrawing&&wallStart&&wallCurrent){
+  ctx.strokeStyle='#ff8b32';ctx.lineWidth=Math.max(4,c.width/220);ctx.setLineDash([8,6]);
+  ctx.beginPath();ctx.moveTo(wallStart.x,wallStart.y);ctx.lineTo(wallCurrent.x,wallCurrent.y);ctx.stroke();ctx.setLineDash([]);
+ }
+ if(wallClosed&&wallVertices.length>2){
+  ctx.strokeStyle='#80c995';ctx.lineWidth=Math.max(3,c.width/250);ctx.beginPath();
+  ctx.moveTo(wallVertices[0].x,wallVertices[0].y);ctx.lineTo(wallVertices[0].x,wallVertices[0].y);ctx.stroke();
+ }
  ctx.restore();
 }
-function clearSideMeasures(){sideIds.forEach(([id])=>$(id).value='');drawPhoto()}
-function saveMeasure(){if(!photoImg){alert('اختر صورة أولاً');return}drawPhoto();let a=document.createElement('a');a.download='WADINA-wall-measurements.png';a.href=$('photoCanvas').toDataURL('image/png');a.click()}
+function renderWallLines(){
+ let box=$('wallLinesList');
+ box.innerHTML=wallEdges.length?wallEdges.map((e,i)=>`<div class="wall-line ${i===selectedWallEdge?'selected':''}"><button type="button" class="action secondary" onclick="selectWallEdge(${i})">الضلع ${i+1}</button> — ${e.length?e.length+' سم':'بانتظار القياس'}</div>`).join(''):'لم ترسم أي أضلاع بعد.';
+ $('selectedLineInfo').textContent=selectedWallEdge>=0?`الضلع المحدد: ${selectedWallEdge+1} من ${wallEdges.length}`:'ارسم خطاً أولاً، ثم حدده لإضافة قياس.';
+}
+function selectWallEdge(i){selectedWallEdge=i;$('lineLength').value=wallEdges[i]?.length??'';renderWallLines();drawWallCanvas()}
+function saveWallLineMeasure(){
+ if(selectedWallEdge<0){alert('ارسم خطاً أولاً');return}
+ let v=Number($('lineLength').value);
+ if(!(v>0)){alert('أدخل طولاً صحيحاً بالسنتيمتر');return}
+ wallEdges[selectedWallEdge].length=v;renderWallLines();drawWallCanvas();$('lineLength').value='';
+}
+function closeWallShape(){
+ if(wallDrawing){alert('أنهِ الرسم أولاً');return}
+ if(wallVertices.length<3){alert('ارسم ثلاثة أضلاع على الأقل قبل إغلاق الحائط');return}
+ if(wallClosed)return;
+ wallEdges.push({a:wallVertices.length-1,b:0,length:null});wallClosed=true;selectedWallEdge=wallEdges.length-1;
+ renderWallLines();drawWallCanvas();
+}
+function undoWallLine(){
+ if(!wallEdges.length)return;
+ let e=wallEdges.pop();if(wallClosed){wallClosed=false}
+ if(e.b===0){selectedWallEdge=wallEdges.length-1}
+ else{wallVertices.pop();selectedWallEdge=wallEdges.length-1}
+ $('wallPolygonResult').textContent='تم التراجع عن آخر خط.';renderWallLines();drawWallCanvas();
+}
+function clearWallDrawing(){
+ wallVertices=[];wallEdges=[];wallClosed=false;wallDrawing=false;wallStart=null;wallCurrent=null;selectedWallEdge=-1;
+ $('wallPolygonResult').textContent='تم مسح الرسم. ابدأ برسم حدود الحائط.';renderWallLines();drawWallCanvas();
+}
+function solveMeasuredPolygon(){
+ const lens=wallEdges.map(e=>e.length);
+ if(!wallClosed||wallVertices.length<3||wallEdges.length!==wallVertices.length)return {error:'أغلق حدود الحائط أولاً.'};
+ if(lens.some(v=>!(v>0)))return {error:'أدخل قياساً لكل ضلع، بما فيه الضلع الأخير الذي يغلق الشكل.'};
+ const drawn=wallEdges.reduce((s,e)=>s+distance(wallVertices[e.a],wallVertices[e.b]),0);
+ const measured=lens.reduce((a,b)=>a+b,0);
+ if(!(drawn>0&&measured>0))return {error:'تعذر قراءة الرسم أو القياسات.'};
+ const scale=measured/drawn;
+ const base=wallVertices.map(p=>({x:(p.x-wallVertices[0].x)*scale,y:(p.y-wallVertices[0].y)*scale}));
+ const pts=base.map(p=>({...p}));
+ // Project repeatedly toward measured edge lengths while gently preserving the sketched corner geometry.
+ for(let it=0;it<2400;it++){
+  for(let i=0;i<pts.length;i++){
+   let j=(i+1)%pts.length,a=pts[i],b=pts[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+   let err=d-lens[i],ux=dx/d,uy=dy/d;
+   if(i===0){b.x-=ux*err;b.y-=uy*err}
+   else{a.x+=ux*err*.5;a.y+=uy*err*.5;b.x-=ux*err*.5;b.y-=uy*err*.5}
+  }
+  for(let i=1;i<pts.length;i++){pts[i].x+=(base[i].x-pts[i].x)*.0015;pts[i].y+=(base[i].y-pts[i].y)*.0015}
+ }
+ let residual=0;
+ for(let i=0;i<pts.length;i++){let d=distance(pts[i],pts[(i+1)%pts.length]);residual=Math.max(residual,Math.abs(d-lens[i]))}
+ let area=0;for(let i=0;i<pts.length;i++){let j=(i+1)%pts.length;area+=pts[i].x*pts[j].y-pts[j].x*pts[i].y}
+ return {pts,area:Math.abs(area)/2,residual,measured};
+}
+function calculateWallPolygon(){
+ let r=solveMeasuredPolygon();if(r.error){$('wallPolygonResult').textContent=r.error;return}
+ let bw=num('sheetW'),bl=num('sheetL'),boards=(bw>0&&bl>0)?Math.ceil(r.area/(bw*bl)):null;
+ let html=`<b>المساحة التقريبية: ${(r.area/10000).toFixed(3)} م²</b><p>مجموع أطوال الأضلاع: ${r.measured.toFixed(1)} سم<br>أكبر فرق متبقٍ بين طول الضلع المدخل والطول الناتج: ${r.residual.toFixed(2)} سم</p>`;
+ if(boards!==null)html+=`<p><b>الحد الأدنى النظري للألواح حسب المساحة: ${boards} لوح</b><br><span class="small">هذا تقدير مساحة فقط، وليس مخطط قص نهائياً. شكل الحائط واتجاه القطع والبقايا قد يرفع العدد الفعلي.</span></p>`;
+ else html+=`<p>أدخل عرض وطول اللوح الخام في قسم الجبس والبلاستيك لعرض الحد الأدنى النظري لعدد الألواح.</p>`;
+ if(r.residual>1)html+=`<p style="color:#ffb36b">تنبيه: القياسات لا تتوافق تماماً مع شكل مغلق وفق الزوايا المرسومة. راجع الأطوال أو الزوايا قبل اعتماد المساحة.</p>`;
+ html+=`<p class="small">تم الحفاظ على اتجاهات وزوايا الرسم قدر الإمكان؛ النتيجة تقريبية وتتأثر بمنظور الصورة ودقة الرسم.</p>`;
+ $('wallPolygonResult').innerHTML=html;
+}
+function saveMeasure(){
+ if(!photoImg){alert('اختر صورة أولاً');return}
+ drawWallCanvas();let a=document.createElement('a');a.download='WADINA-wall-outline.png';a.href=$('photoCanvas').toDataURL('image/png');a.click();
+}
+renderWallLines();drawWallCanvas();
 function saveProject(){let n=$('projectName').value.trim(),v=$('projectNotes').value.trim();if(!n){alert('اكتب اسم المشروع');return}let arr=JSON.parse(localStorage.getItem('limar_projects_new')||'[]');arr.unshift({n,v,date:new Date().toLocaleDateString('ar')});localStorage.setItem('limar_projects_new',JSON.stringify(arr));$('projectName').value='';$('projectNotes').value='';renderProjects()}
 function renderProjects(){let arr=JSON.parse(localStorage.getItem('limar_projects_new')||'[]');$('projectList').innerHTML=arr.length?arr.map(p=>`<div class="item"><b>${escapeHtml(p.n)}</b><div class="small">${escapeHtml(p.date)}</div><p>${escapeHtml(p.v)}</p></div>`).join(''):'لا توجد مشاريع محفوظة.'}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 renderProjects();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=2').catch(()=>{}));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{}));
 function unlockLIMAR(){const p=$('passInput').value;if(p==='Milad1987'){localStorage.setItem('limar_unlocked','yes');$('lockScreen').style.display='none'}else $('passError').textContent='كلمة المرور غير صحيحة'}
 if(localStorage.getItem('limar_unlocked')==='yes')$('lockScreen').style.display='none';
 </script>
