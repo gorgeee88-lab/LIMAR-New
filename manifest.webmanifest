@@ -1,7 +1,9 @@
 {
-  "name": "LIMAR - مجموعة LIMAR للإكساء الداخلي",
-  "short_name": "LIMAR",
+  "name": "WADINA – INTERIOR & CONSTRUCTION SOLUTIONS",
+  "short_name": "WADINA",
+  "description": "WADINA Interior & Construction Solutions",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#090909",
   "theme_color": "#090909",
